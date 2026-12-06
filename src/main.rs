@@ -10,7 +10,7 @@ use rfd::FileDialog;
 // Version Control & Label
 // d = Development Build
 // r = Release
-const VERSION: &str = "GUI(t) 0.0d";
+const VERSION: &str = "GUI(t) 0.1r";
 
 // Links
 const GITHUB: &str = "https://github.com/BallpointByro/GUIt";

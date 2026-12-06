@@ -10,12 +10,12 @@ use rfd::FileDialog;
 // Version Control & Label
 // d = Development Build
 // r = Release
-const VERSION: &str = "GUI(t) 0.1r";
+const VERSION: &str = "GUI(t) 0.2r";
 
 // Links
 const GITHUB: &str = "https://github.com/BallpointByro/GUIt";
 const WEBSITE: &str = "https://BallpointByro.github.io/GUIt";
-const ISSUE: &str = "https://github.com/BallpointByro/GUIt/issues/new";
+const ISSUE: &str = "https://github.com/BallpointByro/GUItRust/issues/new";
 
 pub fn main() -> iced::Result {
     iced::application(State::default, update, view)

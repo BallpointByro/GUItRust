@@ -4,6 +4,7 @@
 
 use iced::widget::{button, container, float, stack, text, text_editor, text_input};
 use iced::{Element, Length, Size, Vector, window};
+use pyo3::prelude::*;
 use rfd::FileDialog;
 
 // Version Control & Label
@@ -17,6 +18,10 @@ const WEBSITE: &str = "https://BallpointByro.github.io/GUIt";
 const ISSUE: &str = "https://github.com/BallpointByro/GUIt/issues/new";
 
 pub fn main() -> iced::Result {
+    if let Err(err) = call_python() {
+        eprintln!("Python call failed: {}", err)
+    }
+
     iced::application(State::default, update, view)
         .title("GUIt")
         .window(window::Settings {
@@ -27,12 +32,26 @@ pub fn main() -> iced::Result {
         .run()
 }
 
+fn call_python() -> PyResult<()> {
+    Python::attach(|py| {
+        let sys = PyModule::import(py, "sys")?;
+        let project_dir = env!("CARGO_MANIFEST_DIR");
+        sys.getattr("path")?
+            .call_method1("insert", (0, project_dir))?;
+
+        let back = PyModule::import(py, "back")?;
+        let result: i64 = back.getattr("add")?.call1((2, 3))?.extract()?;
+
+        println!("Python returned: {result}");
+        Ok(())
+    })
+}
+
 // 1. State holds your Entry text and Label text
 struct State {
     repo_search: String,
     commit_title: String,
     commit_message: text_editor::Content,
-    folder: String,
 }
 
 impl Default for State {
@@ -41,7 +60,6 @@ impl Default for State {
             repo_search: String::new(),
             commit_title: String::new(),
             commit_message: text_editor::Content::new(),
-            folder: String::new(),
         }
     }
 }
@@ -78,7 +96,7 @@ fn update(state: &mut State, message: Message) {
             clone_clicked();
         }
         Message::PullClicked => {
-            pull_clicked(state.folder);
+            pull_clicked(String::from(state.repo_search.clone()));
         }
         Message::IssueClicked => {
             println!("Issue Clicked");
@@ -110,7 +128,6 @@ fn update(state: &mut State, message: Message) {
 
             if let Some(folder) = FileDialog::new().set_directory("~").pick_folder() {
                 state.repo_search = folder.to_string_lossy().into_owned();
-                state.folder = state.repo_search;
             }
         }
     }
@@ -122,11 +139,11 @@ fn clone_clicked() {
     println!("Clone Clicked");
 }
 
-fn pull_clicked(folder: &str) {
+fn pull_clicked(folder: String) {
     println!("Pull Clicked");
 
-    if folder != None {
-        println!("Directory Found!")
+    if folder != String::from("") {
+        println!("Directory Found!");
     }
 }
 

@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+pyo3 = { version = "0.27", features = ["auto-initialize"] }
+webbrowser = "1.2.8"
 iced = "0.14.0"
 rfd = "0.18.0"
-webbrowser = "1.2.8"

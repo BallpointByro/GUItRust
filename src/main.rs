@@ -18,10 +18,6 @@ const WEBSITE: &str = "https://BallpointByro.github.io/GUIt";
 const ISSUE: &str = "https://github.com/BallpointByro/GUIt/issues/new";
 
 pub fn main() -> iced::Result {
-    if let Err(err) = call_python() {
-        eprintln!("Python call failed: {}", err)
-    }
-
     iced::application(State::default, update, view)
         .title("GUIt")
         .window(window::Settings {
@@ -32,24 +28,10 @@ pub fn main() -> iced::Result {
         .run()
 }
 
-fn call_python() -> PyResult<()> {
-    Python::attach(|py| {
-        let sys = PyModule::import(py, "sys")?;
-        let project_dir = env!("CARGO_MANIFEST_DIR");
-        sys.getattr("path")?
-            .call_method1("insert", (0, project_dir))?;
-
-        let back = PyModule::import(py, "back")?;
-        let result: i64 = back.getattr("add")?.call1((2, 3))?.extract()?;
-
-        println!("Python returned: {result}");
-        Ok(())
-    })
-}
-
 // 1. State holds your Entry text and Label text
 struct State {
     repo_search: String,
+    repo_url: String,
     commit_title: String,
     commit_message: text_editor::Content,
 }
@@ -58,6 +40,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             repo_search: String::new(),
+            repo_url: String::new(),
             commit_title: String::new(),
             commit_message: text_editor::Content::new(),
         }
@@ -68,6 +51,7 @@ impl Default for State {
 #[derive(Debug, Clone)]
 enum Message {
     RepositoryDirectoryChanged(String),
+    RepositoryUrlChanged(String),
     CommitTitleChanged(String),
     CommitMessageEdited(text_editor::Action),
     CloneClicked,
@@ -86,6 +70,9 @@ fn update(state: &mut State, message: Message) {
         Message::RepositoryDirectoryChanged(new_text) => {
             state.repo_search = new_text;
         }
+        Message::RepositoryUrlChanged(url) => {
+            state.repo_url = url;
+        }
         Message::CommitTitleChanged(new_text) => {
             state.commit_title = new_text;
         }
@@ -93,10 +80,23 @@ fn update(state: &mut State, message: Message) {
             state.commit_message.perform(action);
         }
         Message::CloneClicked => {
-            clone_clicked();
+            let directory = state.repo_search.trim();
+            let url = state.repo_url.trim();
+
+            if directory.is_empty() || url.is_empty() {
+                eprintln!("Select a destination directory and enter a repository URL.");
+            } else if let Err(err) = python_clone(directory, url) {
+                eprintln!("Python clone failed: {err}");
+            }
         }
         Message::PullClicked => {
-            pull_clicked(String::from(state.repo_search.clone()));
+            let directory = state.repo_search.trim();
+
+            if directory.is_empty() {
+                eprintln!("Select a repository directory first.");
+            } else if let Err(err) = python_pull(directory) {
+                eprintln!("Python pull failed: {err}");
+            }
         }
         Message::IssueClicked => {
             println!("Issue Clicked");
@@ -121,7 +121,18 @@ fn update(state: &mut State, message: Message) {
             std::process::exit(0);
         }
         Message::PushClicked => {
-            push_clicked(&state.commit_title, &state.commit_message.text());
+            let directory = state.repo_search.trim();
+            let title = state.commit_title.trim();
+            let body = state.commit_message.text();
+            let commit_message = format!("{title}\n\n{body}");
+
+            if directory.is_empty() {
+                eprintln!("Select a repository directory first.");
+            } else if title.is_empty() {
+                eprintln!("Enter a commit title first.");
+            } else if let Err(err) = python_push(directory, &commit_message) {
+                eprintln!("Python push failed: {err}");
+            }
         }
         Message::SearchClicked => {
             println!("Search Clicked");
@@ -133,25 +144,35 @@ fn update(state: &mut State, message: Message) {
     }
 }
 
-// Functions that require longer statements
+fn back_module<'py>(py: Python<'py>) -> PyResult<Bound<'py, PyModule>> {
+    let sys = PyModule::import(py, "sys")?;
+    sys.getattr("path")?
+        .call_method1("insert", (0, env!("CARGO_MANIFEST_DIR")))?;
 
-fn clone_clicked() {
-    println!("Clone Clicked");
+    PyModule::import(py, "back")
 }
 
-fn pull_clicked(folder: String) {
-    println!("Pull Clicked");
-
-    if folder != String::from("") {
-        println!("Directory Found!");
-    }
+fn python_push(directory: &str, message: &str) -> PyResult<()> {
+    Python::attach(|py| {
+        back_module(py)?
+            .getattr("push")?
+            .call1((directory, message))?;
+        Ok(())
+    })
 }
 
-fn push_clicked(title: &str, message: &str) {
-    println!("Push Clicked");
-    println!("Commit title: {}", title);
-    println!("Commit message: {}", message);
-    println!("Commit Overview: {} - {}", title, message);
+fn python_pull(directory: &str) -> PyResult<()> {
+    Python::attach(|py| {
+        back_module(py)?.getattr("pull")?.call1((directory,))?;
+        Ok(())
+    })
+}
+
+fn python_clone(directory: &str, url: &str) -> PyResult<()> {
+    Python::attach(|py| {
+        back_module(py)?.getattr("clone")?.call1((directory, url))?;
+        Ok(())
+    })
 }
 
 // Helper function to place any widget at exact (x, y) coordinates
@@ -199,6 +220,14 @@ fn view(state: &State) -> Element<'_, Message> {
             .width(150),
         5.0,
         25.0,
+    );
+
+    let repository_url_entry = place_at(
+        text_input("Repository URL to clone", &state.repo_url)
+            .on_input(Message::RepositoryUrlChanged)
+            .width(250),
+        5.0,
+        55.0,
     );
 
     let search_button = place_at(
@@ -255,6 +284,7 @@ fn view(state: &State) -> Element<'_, Message> {
         push_button,
         repository_directory_entry,
         repository_directory_label,
+        repository_url_entry,
         search_button,
         github_button,
         website_button,

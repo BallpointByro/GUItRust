@@ -21,7 +21,7 @@ pub fn main() -> iced::Result {
     iced::application(State::default, update, view)
         .title("GUIt")
         .window(window::Settings {
-            size: Size::new(395.0, 278.0),
+            size: Size::new(395.0, 310.0),
             resizable: false,
             ..window::Settings::default()
         })
@@ -124,7 +124,7 @@ fn update(state: &mut State, message: Message) {
             let directory = state.repo_search.trim();
             let title = state.commit_title.trim();
             let body = state.commit_message.text();
-            let commit_message = format!("{title}\n\n{body}");
+            let commit_message = format!("{title} - {body}");
 
             if directory.is_empty() {
                 eprintln!("Select a repository directory first.");
@@ -186,7 +186,7 @@ fn place_at<'a>(widget: impl Into<Element<'a, Message>>, x: f32, y: f32) -> Elem
 fn view(state: &State) -> Element<'_, Message> {
     let background = container("").width(Length::Fill).height(Length::Fill);
 
-    let version_label = place_at(text(VERSION), 290.0, 120.0);
+    let version_label = place_at(text(VERSION), 285.0, 120.0);
 
     // Clone Button
     let clone_button = place_at(button("Clone").on_press(Message::CloneClicked), 270.0, 1.0);
@@ -204,10 +204,10 @@ fn view(state: &State) -> Element<'_, Message> {
     );
 
     // Quit Button
-    let quit_button = place_at(button("Quit").on_press(Message::QuitClicked), 5.0, 240.0);
+    let quit_button = place_at(button("Quit").on_press(Message::QuitClicked), 5.0, 270.0);
 
     // Push Button
-    let push_button = place_at(button("Push").on_press(Message::PushClicked), 330.0, 240.0);
+    let push_button = place_at(button("Push").on_press(Message::PushClicked), 330.0, 270.0);
 
     /////////////////////
     // Repository Search
@@ -227,7 +227,7 @@ fn view(state: &State) -> Element<'_, Message> {
             .on_input(Message::RepositoryUrlChanged)
             .width(250),
         5.0,
-        55.0,
+        60.0,
     );
 
     let search_button = place_at(
@@ -239,29 +239,29 @@ fn view(state: &State) -> Element<'_, Message> {
     let github_button = place_at(
         button("GitHub").on_press(Message::GithubClicked),
         110.0,
-        240.0,
+        270.0,
     );
 
     let website_button = place_at(
         button("Website").on_press(Message::WebsiteClicked),
         200.0,
-        240.0,
+        270.0,
     );
 
     ///////////////////////////
     // Commit Title & Message
     ////////////////////////
-    let commit_title_label = place_at(text("Commit Title:"), 5.0, 60.0);
+    let commit_title_label = place_at(text("Commit Title:"), 5.0, 95.0);
 
     let commit_title_entry = place_at(
         text_input("Commit Title...", &state.commit_title)
             .on_input(Message::CommitTitleChanged)
             .width(250),
         5.0,
-        85.0,
+        120.0,
     );
 
-    let commit_message_label = place_at(text("Commit Message:"), 5.0, 120.0);
+    let commit_message_label = place_at(text("Commit Message:"), 5.0, 155.0);
 
     let commit_message_entry = place_at(
         text_editor(&state.commit_message)
@@ -271,7 +271,7 @@ fn view(state: &State) -> Element<'_, Message> {
             .height(Length::Fixed(85.0))
             .padding(8),
         5.0,
-        145.0,
+        180.0,
     );
 
     stack![

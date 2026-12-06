@@ -31,7 +31,7 @@ def push(directory: str, commitMessage: str):
     print(f"TARGET DIRECTORY: {directory}")
     sp.run(["git", "add", "."], cwd=directory, check=True)
     sp.run(["git", "commit", "-m", f"{commitMessage}"], cwd=directory, check=True)
-    sp.run(["git", "push", "origin", "main"], cwd=directory, check=True)
+    sp.run(["git", "push"], cwd=directory, check=True)
 
 
 # Pulls from main branch

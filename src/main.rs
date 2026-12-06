@@ -11,6 +11,11 @@ use rfd::FileDialog;
 // r = Release
 const VERSION: &str = "GUI(t) 0.0d";
 
+// Links
+const GITHUB: &str = "https://github.com/BallpointByro/GUIt";
+const WEBSITE: &str = "https://BallpointByro.github.io/GUIt";
+const ISSUE: &str = "https://github.com/BallpointByro/GUIt/issues/new";
+
 pub fn main() -> iced::Result {
     iced::application(State::default, update, view)
         .title("GUIt")
@@ -27,6 +32,7 @@ struct State {
     repo_search: String,
     commit_title: String,
     commit_message: text_editor::Content,
+    folder: String,
 }
 
 impl Default for State {
@@ -35,6 +41,7 @@ impl Default for State {
             repo_search: String::new(),
             commit_title: String::new(),
             commit_message: text_editor::Content::new(),
+            folder: String::new(),
         }
     }
 }
@@ -71,76 +78,63 @@ fn update(state: &mut State, message: Message) {
             clone_clicked();
         }
         Message::PullClicked => {
-            pull_clicked();
+            pull_clicked(state.folder);
         }
         Message::IssueClicked => {
-            issue_clicked();
+            println!("Issue Clicked");
+            if webbrowser::open(ISSUE).is_ok() {
+                println!("Issue link: {} - Opened Successfully!", ISSUE);
+            }
         }
         Message::GithubClicked => {
-            github_clicked();
+            println!("GitHub Clicked");
+            if webbrowser::open(GITHUB).is_ok() {
+                println!("GitHub link: {} - Opened Successfully!", GITHUB);
+            }
         }
         Message::WebsiteClicked => {
-            website_clicked();
+            println!("Website Clicked");
+            if webbrowser::open(WEBSITE).is_ok() {
+                println!("Website link: {} - Opened Successfully!", WEBSITE);
+            }
         }
         Message::QuitClicked => {
-            quit_clicked();
+            println!("Quit Clicked");
+            std::process::exit(0);
         }
         Message::PushClicked => {
             push_clicked(&state.commit_title, &state.commit_message.text());
         }
         Message::SearchClicked => {
-            search_clicked();
+            println!("Search Clicked");
+
+            if let Some(folder) = FileDialog::new().set_directory("~").pick_folder() {
+                state.repo_search = folder.to_string_lossy().into_owned();
+                state.folder = state.repo_search;
+            }
         }
     }
 }
 
-// Links
-const GITHUB: &str = "https://github.com/BallpointByro/GUIt";
-const WEBSITE: &str = "https://BallpointByro.github.io/GUIt";
-const ISSUE: &str = "https://github.com/BallpointByro/GUIt/issues/new";
+// Functions that require longer statements
 
 fn clone_clicked() {
     println!("Clone Clicked");
 }
 
-fn pull_clicked() {
+fn pull_clicked(folder: &str) {
     println!("Pull Clicked");
-}
 
-fn issue_clicked() {
-    println!("Issue Clicked");
-    if webbrowser::open(ISSUE).is_ok() {
-        println!("Issue link: {} - Opened Successfully!", ISSUE);
+    if folder != None {
+        println!("Directory Found!")
     }
-}
-
-fn github_clicked() {
-    println!("GitHub Clicked");
-    if webbrowser::open(GITHUB).is_ok() {
-        println!("GitHub link: {} - Opened Successfully!", GITHUB);
-    }
-}
-
-fn website_clicked() {
-    println!("Website Clicked");
-    if webbrowser::open(WEBSITE).is_ok() {
-        println!("Website link: {} - Opened Successfully!", WEBSITE);
-    }
-}
-
-fn quit_clicked() {
-    println!("Quit Clicked");
-    std::process::exit(0);
 }
 
 fn push_clicked(title: &str, message: &str) {
     println!("Push Clicked");
-    println!("Commit title: {title}");
-    println!("Commit message: {message}");
-}
-
-fn search_clicked() {
-    println!("Search Clicked");
+    println!("Commit title: {}", title);
+    println!("Commit message: {}", message);
+    println!("Commit Overview: {} - {}", title, message);
 }
 
 // Helper function to place any widget at exact (x, y) coordinates
